@@ -1,36 +1,80 @@
 package com.example.application.views.conversor;
 
+import com.example.application.views.MainLayout;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Image;
-import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.theme.lumo.LumoUtility.Margin;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.List;
+
 @PageTitle("Conversor")
-@Route("")
+@Route(value = "", layout = MainLayout.class)
 @Menu(order = 0, icon = LineAwesomeIconUrl.FILE)
 public class ConversorView extends VerticalLayout {
 
+    private final List<IConversor> conversores;
+    private final ComboBox<IConversor> selector;
+    private final com.vaadin.flow.component.textfield.NumberField valor;
+    private final Span resultado;
+    private final Button botonConvertir;
+    private final DecimalFormat formato;
+
     public ConversorView() {
-        setSpacing(false);
+        this.conversores = new ArrayList<>(ConversoresPredefinidos.todos());
+        this.formato = new DecimalFormat("#,##0.######");
 
-        Image img = new Image("images/empty-plant.png", "placeholder plant");
-        img.setWidth("200px");
-        add(img);
+        H2 titulo = new H2("Conversores");
 
-        H2 header = new H2("This place intentionally left empty");
-        header.addClassNames(Margin.Top.XLARGE, Margin.Bottom.MEDIUM);
-        add(header);
-        add(new Paragraph("It’s a place where you can grow your own UI 🤗"));
+        selector = new ComboBox<>("Conversor");
+        selector.setItems(conversores);
+        selector.setItemLabelGenerator(IConversor::etiqueta);
 
-        setSizeFull();
-        setJustifyContentMode(JustifyContentMode.CENTER);
-        setDefaultHorizontalComponentAlignment(Alignment.CENTER);
-        getStyle().set("text-align", "center");
+        valor = new com.vaadin.flow.component.textfield.NumberField("Valor");
+        valor.setClearButtonVisible(true);
+        valor.setStep(0.01);
+
+        resultado = new Span();
+
+        botonConvertir = new Button("Convertir", event -> convertir());
+
+        selector.addValueChangeListener(event -> {
+            IConversor c = event.getValue();
+            if (c == null) {
+                return;
+            }
+            valor.setLabel("Valor en " + c.unidadOrigen());
+            resultado.setText("");
+        });
+
+        if (!conversores.isEmpty()) {
+            selector.setValue(conversores.get(0));
+        }
+
+        add(titulo, selector, valor, botonConvertir, resultado);
+    }
+
+    private void convertir() {
+        IConversor c = selector.getValue();
+        Double v = valor.getValue();
+        if (c == null) {
+            Notification.show("Selecciona un conversor");
+            return;
+        }
+        if (v == null) {
+            Notification.show("Ingresa un valor");
+            return;
+        }
+        double r = c.convertir(v);
+        resultado.setText(formato.format(r) + " " + c.unidadDestino());
     }
 
 }
